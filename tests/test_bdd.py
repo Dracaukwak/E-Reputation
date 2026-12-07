@@ -32,5 +32,34 @@ class TestGestionnaireBDD(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.gestionnaire.curseur.execute("insert into entites (utilisateur_id,nom_entite) values (?,?)", (456,"burger king"))
 
+    def testCreationUtilisateur(self):
+        resultat = self.gestionnaire.creerUtilisateur("Alice","secret123")
+        self.assertTrue(resultat["succes"])
+        self.assertEqual(resultat["id"],1)
+        self.gestionnaire.curseur.execute("select mot_de_passe from utilisateurs")
+        resRequete = self.gestionnaire.curseur.fetchone()[0]
+        self.assertNotEqual(resRequete,"secret123")
+
+    def testDoublonUtilisateur(self):
+        res1 = self.gestionnaire.creerUtilisateur("Alice","secret123")
+        self.assertTrue(res1["succes"])
+        
+        res2 = self.gestionnaire.creerUtilisateur("Alice","secret123")
+        self.assertFalse(res2["succes"])
+
+
+    def testVerifierConnexion(self):
+        self.gestionnaire.creerUtilisateur("Alice","secret123")
+        resultat = self.gestionnaire.verifierConnexion("Alice","secret123")
+        self.assertTrue(resultat["succes"])
+        self.assertEqual(resultat["utilisateur"]["id"],1)
+        self.assertEqual(resultat["utilisateur"]["nom_utilisateur"],"Alice")
+        self.assertNotEqual(resultat["utilisateur"]["id"],12)
+
+        resultatFaux = self.gestionnaire.verifierConnexion("Alice","secret1235")
+        self.assertFalse(resultatFaux["succes"])
+        resultatFaux = self.gestionnaire.verifierConnexion("Bob","secret123")
+        self.assertFalse(resultatFaux["succes"])
+
 if __name__ == "__main__":
     unittest.main()

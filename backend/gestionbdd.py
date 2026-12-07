@@ -1,4 +1,5 @@
 import sqlite3
+import hashlib
 
 class GestionnaireBDD:
 
@@ -48,6 +49,36 @@ class GestionnaireBDD:
 
         self.connexion.commit()
 
+    def afficherTables(self,nomTable : str):
+        if nomTable not in ["utilisateurs","mentions","entites"]:
+            return {"succes" : False, "erreur" : "Table inexistante dans la base"}
+        self.curseur.execute(f"select * from {nomTable} ")
+        return self.curseur.fetchall()
+
+    def hacherMotDePasse(self,motDePasse : str) -> str:
+        return hashlib.sha256(motDePasse.encode("utf-8")).hexdigest()
+
+    def creerUtilisateur(self, nomUtilisateur : str, motDePasse : str)-> dict:
+        hash = self.hacherMotDePasse(motDePasse)
+
+        try:
+            self.curseur.execute(
+                "insert into utilisateurs (nom_utilisateur, mot_de_passe) values (?,?)",
+                (nomUtilisateur,hash)
+            )
+            self.connexion.commit()
+            return {"succes" : True, "id" : self.curseur.lastrowid}
+        except sqlite3.IntegrityError:
+            return {"succes" : False, "erreur" : "Ce pseudo est déjà utilisé"}
+
+    def verifierConnexion(self, nomUtilisateur : str, motDePasse : str)-> dict:
+        hash = self.hacherMotDePasse(motDePasse)
+        self.curseur.execute("select id,nom_utilisateur from utilisateurs where nom_utilisateur = ? and mot_de_passe = ?  ",(nomUtilisateur,hash))
+        ligne = self.curseur.fetchone()
+
+        if ligne:
+            return  {"succes" : True, "utilisateur" : {"id" : ligne[0],"nom_utilisateur" : ligne[1]}}
+        return {"succes" : False, "erreur" : "Pseudo ou mot de passe incorrect"} 
 
 if __name__ == "__main__":
     gesBdd = GestionnaireBDD("backend/baseDeDonnees/reputation.db")

@@ -37,6 +37,17 @@ if __name__ == "__main__":
     gbdd.curseur.execute("select mot_de_passe from utilisateurs")
     res = gbdd.curseur.fetchone()
     print(res[0])
-    
+
+
+    ####################################################################################
+    ###################################entite########################
+    ####################################################################################
+    gbdd.restart()
+    print(gbdd.creerUtilisateur("megaman","123"))
+    print(gbdd.ajouterEntite(1,"BK"))
+    print(gbdd.ajouterEntite(1,"Mcdo"))
+
+    entitesuser = gbdd.getEntitesUtilisateur(1)
+    print(entitesuser)
     
 

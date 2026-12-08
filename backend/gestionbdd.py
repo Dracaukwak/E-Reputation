@@ -60,7 +60,7 @@ class GestionnaireBDD:
             texte_brut text not null,
             texte_nettoye text,
             date_publication text,
-            foreign key (entite_id) references entites(id)
+            foreign key (entite_id) references entites(id),
             unique(entite_id, url)
         
         )

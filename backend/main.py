@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from backend.gestionbdd import GestionnaireBDD
+from backend.collecteur import CollecteurDonnees
 import os
 
 os.makedirs("backend/baseDeDonnees",exist_ok=True)
@@ -26,6 +27,8 @@ app.add_middleware(
 gestBDD = GestionnaireBDD("backend/baseDeDonnees/reputation.db")
 gestBDD.initBDD()
 
+collecteur = CollecteurDonnees()
+
 @app.get("/")
 def accueil(): 
     return {"message" : "Bienvenudoes los hermanos"}
@@ -49,3 +52,9 @@ def getEntitesUtilisateur(utilisateur_id : int):
 @app.get("/mentions/{entite_id}")
 def getMentionsEntite(entite_id : int):
     return gestBDD.getMentionsEntite(entite_id)
+
+@app.post("/collecter/{entite_id}")
+def collecter(entite_id : int, mot_cle:str):
+    messages = collecteur.collecterGoogleNews(mot_cle)
+    nb = gestBDD.ajouterMentions(entite_id,messages)
+    return {"succes":True,"nouveaux_messages" : nb,"total_trouve" : len(messages)}

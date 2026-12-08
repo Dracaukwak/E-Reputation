@@ -105,3 +105,17 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(reponseGetMention.json()[0]["url"],"google.fr")
         self.assertEqual(reponseGetMention.json()[0]["entite_id"],1)
         self.assertEqual(reponseGetMention.json()[0]["date_publication"],"1999-09-12")
+
+    def testCollecterApi(self):
+        donneesUtilisateur = {"nom_utilisateur" : "Alice", "mot_de_passe":"123654"}
+        client.post("/inscription",json=donneesUtilisateur)
+
+        donneesEntite = {"utilisateur_id" : 1, "nom_entite" : "Burger King"}
+        reponseAjoutEntite = client.post("/entites",json = donneesEntite)
+
+        reponse = client.post("/collecter/1?mot_cle=Burger%20King")
+        self.assertTrue(reponse.json()["succes"])
+        reponseGetMention = client.get("/mentions/1")
+        
+        #print(reponseGetMention.json())
+        self.assertEqual(reponseGetMention.json()[0]["entite_id"],1)

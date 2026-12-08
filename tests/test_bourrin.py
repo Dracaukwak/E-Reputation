@@ -1,4 +1,5 @@
 from backend.gestionbdd import GestionnaireBDD
+from backend.collecteur import CollecteurDonnees
 import hashlib
 
 if __name__ == "__main__":
@@ -51,3 +52,13 @@ if __name__ == "__main__":
     print(entitesuser)
     
 
+    ####################################################################################
+    ################################### Collecteur ########################
+    ####################################################################################
+
+    collect = CollecteurDonnees()
+    reponse = collect.collecterGoogleNews("Burger King",5)
+    print(reponse)
+
+    reponse = collect.collecterReddit("Burger King",5)
+    print(reponse)

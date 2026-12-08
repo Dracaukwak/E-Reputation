@@ -17,6 +17,9 @@ class TestGestionnaireBDD(unittest.TestCase):
             os.remove(self.chemin)
 
     def testCreationTables(self):
+        """
+        test que l'initBDD a bien créé les 3 tables
+        """
         self.gestionnaire.curseur.execute("select name from sqlite_master where type = 'table'")
         resultat = self.gestionnaire.curseur.fetchall()
 
@@ -29,10 +32,18 @@ class TestGestionnaireBDD(unittest.TestCase):
         self.assertIn("mentions",nomsTables)
 
     def testClefEtrangere(self):
+        """
+        Vérifie que la contrainte de clef étrangère entre entite et utilisateur est respectée
+        """
         with self.assertRaises(sqlite3.IntegrityError):
             self.gestionnaire.curseur.execute("insert into entites (utilisateur_id,nom_entite) values (?,?)", (456,"burger king"))
 
     def testCreationUtilisateur(self):
+        """
+        Vérifie que creerUtilisateur retourne un succès et un identifiant = 1 (premier utilisateur ajouté)
+        Vérifie que le mdp est bien hashé
+        """
+
         resultat = self.gestionnaire.creerUtilisateur("Alice","secret123")
         self.assertTrue(resultat["succes"])
         self.assertEqual(resultat["id"],1)
@@ -41,6 +52,9 @@ class TestGestionnaireBDD(unittest.TestCase):
         self.assertNotEqual(resRequete,"secret123")
 
     def testDoublonUtilisateur(self):
+        """
+        Vérifie que la création d'un utilisateur avec le même pseudo retourne false
+        """
         res1 = self.gestionnaire.creerUtilisateur("Alice","secret123")
         self.assertTrue(res1["succes"])
         
@@ -49,6 +63,11 @@ class TestGestionnaireBDD(unittest.TestCase):
 
 
     def testVerifierConnexion(self):
+        """
+        Vérifie qu'après création d'un utilisateur, celui ci peut se connecter
+        Vérifie que la méthode retourne false si l'utilisateur ne donne pas le bon mdp
+        Vérifie que la méthode retourne false si un utilisateur non créé test une connexion
+        """
         self.gestionnaire.creerUtilisateur("Alice","secret123")
         resultat = self.gestionnaire.verifierConnexion("Alice","secret123")
         self.assertTrue(resultat["succes"])

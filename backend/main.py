@@ -10,6 +10,10 @@ class UtilisateurForm(BaseModel):
     nom_utilisateur : str
     mot_de_passe : str
 
+class EntiteForm(BaseModel):
+    utilisateur_id : int
+    nom_entite : str
+
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
@@ -33,3 +37,15 @@ def inscrire(utilisateur : UtilisateurForm):
 @app.post("/connexion")
 def connexion(utilisateur : UtilisateurForm):
     return gestBDD.verifierConnexion(utilisateur.nom_utilisateur,utilisateur.mot_de_passe)
+
+@app.post("/entites")
+def ajouterEntite(entite: EntiteForm):
+    return gestBDD.ajouterEntite(entite.utilisateur_id,entite.nom_entite)
+
+@app.get("/entites/{utilisateur_id}")
+def getEntitesUtilisateur(utilisateur_id : int):
+    return gestBDD.getEntitesUtilisateur(utilisateur_id)
+
+@app.get("/mentions/{entite_id}")
+def getMentionsEntite(entite_id : int):
+    return gestBDD.getMentionsEntite(entite_id)

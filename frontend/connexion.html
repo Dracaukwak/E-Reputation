@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - E-Réputation</title>
+</head>
+<body>
+    <main>
+        <h1>Connectez-vous ou inscrivez-vous</h1>
+
+        <section>
+            <h2>Inscrivez-vous</h2>
+            <form onsubmit="inscrireUtilisateur(event)">
+                <input type="text" id="nouvel_utilisateur" placeholder="Votre nom" required>
+                <input type="password" id="nouveau_mot_de_passe" placeholder="Votre mot de passe" required>
+                <button type="submit">Valider</button>
+            </form>
+            <p id="zone_message_inscription"></p>
+        </section>
+
+        <section>
+            <h2>Connectez-vous</h2>
+            <form onsubmit="connecterUtilisateur(event)">
+                <input type="text" id="nom_utilisateur" placeholder="Votre nom" required>
+                <input type="password" id="mot_de_passe" placeholder="Votre mot de passe" required>
+                <button type="submit">Valider</button>
+            </form>
+            <p id="zone_message_connexion"></p>
+        </section>
+    </main>
+
+    <script>
+        const URL_API = "http://127.0.0.1:8000";
+
+        async function inscrireUtilisateur(evenement) {
+            evenement.preventDefault();
+
+            const nouveauNom = document.getElementById("nouvel_utilisateur").value.trim();
+            const nouveauMdp = document.getElementById("nouveau_mot_de_passe").value;
+            const zoneMessageInscription = document.getElementById("zone_message_inscription");
+
+            const reponse = await fetch(`${URL_API}/inscription`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    nom_utilisateur: nouveauNom,
+                    mot_de_passe: nouveauMdp
+                })
+            });
+
+            const resultat = await reponse.json();
+
+            if (resultat.succes) {
+                zoneMessageInscription.style.color = "green";
+                zoneMessageInscription.innerText = "Compte créé avec succès ! Vous pouvez maintenant vous connecter.";
+                evenement.target.reset();
+            } else {
+                zoneMessageInscription.style.color = "red";
+                zoneMessageInscription.innerText = resultat.erreur;
+            }
+        }
+
+        async function connecterUtilisateur(evenement) {
+            evenement.preventDefault();
+
+            const nom = document.getElementById("nom_utilisateur").value.trim();
+            const mdp = document.getElementById("mot_de_passe").value;
+            const zoneMessageConnexion = document.getElementById("zone_message_connexion");
+
+            const reponse = await fetch(`${URL_API}/connexion`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    nom_utilisateur: nom,
+                    mot_de_passe: mdp
+                })
+            });
+
+            const resultat = await reponse.json();
+
+            if (resultat.succes) {
+                localStorage.setItem("utilisateur_id", resultat.utilisateur.id);
+                localStorage.setItem("nom_utilisateur", resultat.utilisateur.nom_utilisateur);
+                window.location.href = "dashboard.html";
+            } else {
+                zoneMessageConnexion.style.color = "red";
+                zoneMessageConnexion.innerText = resultat.erreur;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de bord - E-Réputation</title>
+</head>
+<body>
+    <header>
+        <p>Bonjour <strong id="affichage_nom_utilisateur"></strong> <button type="button" onclick="seDeconnecter()">Déconnexion</button></p>
+    </header>
+
+    <main>
+        <section>
+            <h2>Gestion des entités</h2>
+            <form onsubmit="ajouterEntite(event)">
+                <input type="text" id="nouvelle_entite" placeholder="Votre nouvelle entité" required>
+                <button type="submit">Valider</button>
+            </form>
+
+            <div>
+                <select id="selecteur_entite" onchange="chargerMentions()"></select>
+                <button type="button" onclick="lancerCollecte()">Lancer la recherche</button>
+            </div>
+
+            <p id="statut_action"></p>
+        </section>
+
+        <section>
+            <h2>Messages collectés</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date de publication</th>
+                        <th>Source</th>
+                        <th>Texte brut</th>
+                        <th>URL</th>
+                    </tr>
+                </thead>
+                <tbody id="corpsTableau"></tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>
+        const URL_API = "http://127.0.0.1:8000";
+        const utilisateurId = localStorage.getItem("utilisateur_id");
+        const nomUtilisateur = localStorage.getItem("nom_utilisateur");
+
+        window.onload = function() {
+            if (!utilisateurId) {
+                window.location.href = "connexion.html";
+                return;
+            }
+            document.getElementById("affichage_nom_utilisateur").innerText = nomUtilisateur;
+            chargerEntites();
+        };
+
+        function seDeconnecter() {
+            localStorage.clear();
+            window.location.href = "connexion.html";
+        }
+
+        async function ajouterEntite(evenement) {
+            evenement.preventDefault();
+
+            const champEntite = document.getElementById("nouvelle_entite");
+            const nouvelleEntite = champEntite.value.trim();
+            if (!nouvelleEntite) return;
+
+            await fetch(`${URL_API}/entites`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    utilisateur_id: utilisateurId,
+                    nom_entite: nouvelleEntite
+                })
+            });
+
+            champEntite.value = "";
+            await chargerEntites();
+        }
+
+        async function chargerEntites() {
+            const reponse = await fetch(`${URL_API}/entites/${utilisateurId}`);
+            const liste = await reponse.json();
+
+            const selecteur = document.getElementById("selecteur_entite");
+            selecteur.innerHTML = "";
+
+            for (const item of liste) {
+                const option = document.createElement("option");
+                option.value = item.id;
+                option.textContent = item.nom_entite;
+                selecteur.appendChild(option);
+            }
+
+            if (liste.length > 0) {
+                chargerMentions();
+            }
+        }
+
+        async function lancerCollecte() {
+            const selecteur = document.getElementById("selecteur_entite");
+            const entiteId = selecteur.value;
+            if (!entiteId) return;
+
+            const nomEntite = selecteur.options[selecteur.selectedIndex].text;
+            const zoneStatut = document.getElementById("statut_action");
+            zoneStatut.innerText = "Collecte en cours...";
+
+            const reponse = await fetch(
+                `${URL_API}/collecter/${entiteId}?mot_cle=${encodeURIComponent(nomEntite)}`,
+                { method: "POST" }
+            );
+
+            const resultat = await reponse.json();
+            zoneStatut.innerText = `${resultat.nouveaux_messages} nouveaux messages ajoutés.`;
+            chargerMentions();
+        }
+
+        async function chargerMentions() {
+            const selecteur = document.getElementById("selecteur_entite");
+            const entiteId = selecteur.value;
+            if (!entiteId) return;
+
+            const reponse = await fetch(`${URL_API}/mentions/${entiteId}`);
+            const mentions = await reponse.json();
+
+            const tbody = document.getElementById("corpsTableau");
+            tbody.innerHTML = "";
+
+            for (const mention of mentions) {
+                const ligne = document.createElement("tr");
+
+                const tdDate = document.createElement("td");
+                tdDate.textContent = mention.date_publication;
+
+                const tdSource = document.createElement("td");
+                tdSource.textContent = mention.source;
+
+                const tdTexte = document.createElement("td");
+                tdTexte.textContent = mention.texte_brut;
+
+                const tdUrl = document.createElement("td");
+                const lien = document.createElement("a");
+                lien.href = mention.url;
+                lien.target = "_blank";
+                lien.rel = "noopener noreferrer";
+                lien.textContent = "Ouvrir";
+                tdUrl.appendChild(lien);
+
+                ligne.append(tdDate, tdSource, tdTexte, tdUrl);
+                tbody.appendChild(ligne);
+            }
+        }
+    </script>
+</body>
+</html>

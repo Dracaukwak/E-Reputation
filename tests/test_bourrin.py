@@ -60,5 +60,3 @@ if __name__ == "__main__":
     reponse = collect.collecterGoogleNews("Burger King",5)
     print(reponse)
 
-    reponse = collect.collecterReddit("Burger King",5)
-    print(reponse)
